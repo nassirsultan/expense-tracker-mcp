@@ -75,4 +75,26 @@ public class ExpenseTools {
         sb.append("Total: ₹").append(total);
         return sb.toString();
     }
+
+    @Tool(description = "Returns the total spent on one category in a month. Use for questions like 'how much did I spend on food this month?'. If month is omitted, the current month is used.")
+    public String get_summary(
+            @ToolParam(description = "Category such as food, travel, rent") String category,
+            @ToolParam(description = "Month in yyyy-MM format, e.g. 2026-11", required = false) String month) {
+
+        if (category == null || category.isBlank()) {
+            return "Error: category is required.";
+        }
+
+        YearMonth ym;
+        try {
+            ym = (month == null || month.isBlank()) ? YearMonth.now() : YearMonth.parse(month.trim());
+        } catch (DateTimeParseException e) {
+            return "Error: month must be in yyyy-MM format, e.g. 2026-11.";
+        }
+
+        String normalized = category.trim().toLowerCase();
+        BigDecimal total = repository.sumByCategoryAndDateRange(normalized, ym.atDay(1), ym.atEndOfMonth());
+
+        return "Total spent on " + normalized + " in " + ym + ": ₹" + total;
+    }
 }
