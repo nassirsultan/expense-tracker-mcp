@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.List;
 
 @Service
 public class ExpenseTools {
@@ -39,5 +42,37 @@ public class ExpenseTools {
 
         return "Saved expense #" + saved.getId() + ": ₹" + saved.getAmount()
                 + " on " + saved.getCategory() + " (" + saved.getExpenseDate() + ")";
+    }
+
+    @Tool(description = "Lists expenses for a month with a total. Use for questions like 'what did I spend this month?'. If month is omitted, the current month is used.")
+    public String list_expenses(
+            @ToolParam(description = "Month in yyyy-MM format, e.g. 2026-11", required = false) String month) {
+
+        YearMonth ym;
+        try {
+            ym = (month == null || month.isBlank()) ? YearMonth.now() : YearMonth.parse(month.trim());
+        } catch (DateTimeParseException e) {
+            return "Error: month must be in yyyy-MM format, e.g. 2026-11.";
+        }
+
+        List<Expense> expenses = repository
+                .findByExpenseDateBetweenOrderByExpenseDateAscIdAsc(ym.atDay(1), ym.atEndOfMonth());
+
+        if (expenses.isEmpty()) {
+            return "No expenses found for " + ym + ".";
+        }
+
+        StringBuilder sb = new StringBuilder("Expenses for " + ym + ":\n");
+        BigDecimal total = BigDecimal.ZERO;
+        for (Expense e : expenses) {
+            sb.append("#").append(e.getId()).append(" ")
+                    .append(e.getExpenseDate()).append(" | ")
+                    .append(e.getCategory()).append(" | ₹")
+                    .append(e.getAmount()).append(" | ")
+                    .append(e.getNote() == null ? "" : e.getNote()).append("\n");
+            total = total.add(e.getAmount());
+        }
+        sb.append("Total: ₹").append(total);
+        return sb.toString();
     }
 }
