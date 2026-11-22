@@ -50,9 +50,9 @@ public class ExpenseTools {
 
         YearMonth ym;
         try {
-            ym = (month == null || month.isBlank()) ? YearMonth.now() : YearMonth.parse(month.trim());
-        } catch (DateTimeParseException e) {
-            return "Error: month must be in yyyy-MM format, e.g. 2026-11.";
+            ym = parseMonth(month);
+        } catch (IllegalArgumentException e) {
+            return "Error: " + e.getMessage();
         }
 
         List<Expense> expenses = repository
@@ -87,14 +87,26 @@ public class ExpenseTools {
 
         YearMonth ym;
         try {
-            ym = (month == null || month.isBlank()) ? YearMonth.now() : YearMonth.parse(month.trim());
-        } catch (DateTimeParseException e) {
-            return "Error: month must be in yyyy-MM format, e.g. 2026-11.";
+            ym = parseMonth(month);
+        } catch (IllegalArgumentException e) {
+            return "Error: " + e.getMessage();
         }
 
         String normalized = category.trim().toLowerCase();
         BigDecimal total = repository.sumByCategoryAndDateRange(normalized, ym.atDay(1), ym.atEndOfMonth());
 
         return "Total spent on " + normalized + " in " + ym + ": ₹" + total;
+    }
+
+
+    private YearMonth parseMonth(String month) {
+        if (month == null || month.isBlank()) {
+            return YearMonth.now();
+        }
+        try {
+            return YearMonth.parse(month.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("month must be in yyyy-MM format, e.g. 2026-11.");
+        }
     }
 }
