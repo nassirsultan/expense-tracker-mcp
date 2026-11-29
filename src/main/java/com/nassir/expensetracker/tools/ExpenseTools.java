@@ -21,7 +21,7 @@ public class ExpenseTools {
         this.repository = repository;
     }
 
-    @Tool(description = "Adds a new expense. Use when the user says they spent money on something. The expense is dated today.")
+    @Tool(description = "Adds a new expense dated today. Use when the user says they spent money. First call list_categories and reuse an existing category if one fits; create a new one only if none fits.")
     public String add_expense(
             @ToolParam(description = "Amount spent in rupees, e.g. 250") BigDecimal amount,
             @ToolParam(description = "Short category such as food, travel, rent, shopping") String category,
@@ -96,6 +96,15 @@ public class ExpenseTools {
         BigDecimal total = repository.sumByCategoryAndDateRange(normalized, ym.atDay(1), ym.atEndOfMonth());
 
         return "Total spent on " + normalized + " in " + ym + ": ₹" + total;
+    }
+
+    @Tool(description = "Lists the categories already used in recorded expenses. Call this before add_expense so an existing category can be reused.")
+    public String list_categories() {
+        List<String> categories = repository.findDistinctCategories();
+        if (categories.isEmpty()) {
+            return "No categories yet.";
+        }
+        return String.join(", ", categories);
     }
 
 

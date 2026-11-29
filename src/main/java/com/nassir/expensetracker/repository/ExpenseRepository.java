@@ -19,4 +19,6 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
                                          @Param("from") LocalDate from,
                                          @Param("to") LocalDate to);
 
+    @Query("select distinct e.category from Expense e order by e.category")
+    List<String> findDistinctCategories();
 }
