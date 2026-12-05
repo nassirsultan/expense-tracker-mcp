@@ -37,4 +37,8 @@ public class Expense {
     public String getCategory() { return category; }
     public String getNote() { return note; }
     public LocalDate getExpenseDate() { return expenseDate; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public void setCategory(String category) { this.category = category; }
+    public void setNote(String note) { this.note = note; }
+
 }

@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ExpenseTools {
@@ -105,6 +106,45 @@ public class ExpenseTools {
             return "No categories yet.";
         }
         return String.join(", ", categories);
+    }
+
+    @Tool(description = "Deletes an expense by id. Call list_expenses first to find the id, and confirm with the user before deleting.")
+    public String delete_expense(
+            @ToolParam(description = "Id of the expense, as shown by list_expenses") Long id) {
+        if (id == null || !repository.existsById(id)) {
+            return "Error: no expense with id " + id + ".";
+        }
+        repository.deleteById(id);
+        return "Deleted expense #" + id + ".";
+    }
+
+    @Tool(description = "Updates an existing expense by id. Only the fields provided are changed. Call list_expenses first to find the id.")
+    public String update_expense(
+            @ToolParam(description = "Id of the expense, as shown by list_expenses") Long id,
+            @ToolParam(description = "New amount in rupees", required = false) BigDecimal amount,
+            @ToolParam(description = "New category", required = false) String category,
+            @ToolParam(description = "New note", required = false) String note) {
+
+        Optional<Expense> found = (id == null) ? Optional.empty() : repository.findById(id);
+        if (found.isEmpty()) {
+            return "Error: no expense with id " + id + ".";
+        }
+        Expense e = found.get();
+        if (amount != null) {
+            if (amount.signum() <= 0) {
+                return "Error: amount must be greater than 0.";
+            }
+            e.setAmount(amount);
+        }
+        if (category != null && !category.isBlank()) {
+            e.setCategory(category.trim().toLowerCase());
+        }
+        if (note != null) {
+            e.setNote(note);
+        }
+        repository.save(e);
+        return "Updated expense #" + id + ": ₹" + e.getAmount() + " on " + e.getCategory()
+                + " (" + e.getExpenseDate() + ")";
     }
 
 
